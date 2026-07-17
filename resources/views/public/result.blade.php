@@ -205,8 +205,7 @@
 
     <div class="rp-foot">
         <a href="{{ route('locale.switch','en') }}">English</a><span class="sep">·</span>
-        <a href="{{ route('locale.switch','bn') }}">বাংলা</a><span class="sep">·</span>
-        <a href="{{ route('login') }}">{{ __('Login') }}</a>
+        <a href="{{ route('locale.switch','bn') }}">বাংলা</a>
     </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
