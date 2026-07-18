@@ -18,6 +18,8 @@ return [
     'Academics' => [
         'exams.manage' => 'Manage exams, quizzes & marks',
         'reportcards.view' => 'View & publish report cards',
+        'routines.view' => 'View the class routine',
+        'routines.manage' => 'Create & edit the class routine',
     ],
     'Fees' => [
         'fees.manage' => 'Manage invoices & fee reminders',

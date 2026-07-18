@@ -84,6 +84,26 @@
         .rp-total { display: flex; justify-content: space-between; align-items: center; padding: 15px 22px; background: var(--brand-tint); font-weight: 750; color: var(--brand); }
         .rp-total .num { font-size: 16px; }
 
+        /* Progress: marks trend + attendance */
+        .rp-prog { padding: 18px 22px 20px; }
+        .rp-prog-title { font-size: 13px; font-weight: 650; color: #29393f; margin-bottom: 12px; display: flex; align-items: center; gap: 7px; }
+        .rp-prog-title i { color: var(--accent); }
+        .rp-chart { position: relative; height: 190px; }
+        .rp-att-chart { position: relative; height: 130px; }
+        .rp-divider { border-top: 1px solid var(--line); margin: 18px 0 0; }
+
+        .rp-att-top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+        .rp-ring {
+            width: 74px; height: 74px; flex: none; border-radius: 50%; display: grid; place-items: center;
+            background: conic-gradient(var(--accent) calc(var(--p) * 1%), #eaeef0 0);
+        }
+        .rp-ring > div { width: 58px; height: 58px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: 16px; font-weight: 750; color: var(--brand); }
+        .rp-att-nums { display: flex; gap: 10px; flex-wrap: wrap; }
+        .rp-att-nums .n { background: var(--brand-tint); border-radius: 11px; padding: 8px 14px; min-width: 78px; }
+        .rp-att-nums .n .lbl { font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+        .rp-att-nums .n .val { font-size: 17px; font-weight: 700; color: var(--brand); }
+        .rp-att-nums .n.absent .val { color: var(--danger); }
+
         .rp-foot { text-align: center; margin-top: 26px; }
         .rp-foot a { color: rgba(255,255,255,.7); font-size: 13px; text-decoration: none; }
         .rp-foot a:hover { color: #fff; }
@@ -160,6 +180,38 @@
                 </div>
             </div>
 
+            {{-- Progress: how the student is trending, not just the latest score --}}
+            @if(count($trend ?? []) > 1 || ($attendance ?? null))
+                <div class="rp-section"><i class="bi bi-graph-up-arrow"></i> {{ __('Progress') }}</div>
+
+                <div class="rp-card">
+                    <div class="rp-prog">
+                        @if(count($trend ?? []) > 1)
+                            <div class="rp-prog-title"><i class="bi bi-activity"></i> {{ __('Marks Trend') }}</div>
+                            <div class="rp-chart"><canvas id="trendChart"></canvas></div>
+                        @endif
+
+                        @if(($attendance ?? null))
+                            @if(count($trend ?? []) > 1)<div class="rp-divider"></div>@endif
+                            <div class="rp-prog-title" style="margin-top:16px"><i class="bi bi-calendar-check"></i> {{ __('Attendance') }} <span class="text-muted fw-normal">({{ __('last 6 months') }})</span></div>
+
+                            <div class="rp-att-top">
+                                <div class="rp-ring" style="--p: {{ $attendance['percentage'] }}">
+                                    <div>{{ $attendance['percentage'] }}%</div>
+                                </div>
+                                <div class="rp-att-nums">
+                                    <div class="n"><div class="lbl">{{ __('Present') }}</div><div class="val">{{ $attendance['present'] }}</div></div>
+                                    <div class="n absent"><div class="lbl">{{ __('Absent') }}</div><div class="val">{{ $attendance['absent'] }}</div></div>
+                                    <div class="n"><div class="lbl">{{ __('Total Days') }}</div><div class="val">{{ $attendance['total'] }}</div></div>
+                                </div>
+                            </div>
+
+                            <div class="rp-att-chart"><canvas id="attChart"></canvas></div>
+                        @endif
+                    </div>
+                </div>
+            @endif
+
             <div class="rp-section"><i class="bi bi-clipboard-data"></i> {{ __('Results') }}</div>
 
             @forelse($results as $res)
@@ -209,5 +261,71 @@
     </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+@if(!empty($searched) && $student)
+    @if(count($trend ?? []) > 1 || ($attendance ?? null))
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+        <script>
+            Chart.defaults.font.family = "'Inter','Noto Sans Bengali',sans-serif";
+            Chart.defaults.color = '#6b7a83';
+
+            const gridLine = { color: '#eaeef0', drawTicks: false };
+            const noLegend = { legend: { display: false } };
+
+            @if(count($trend ?? []) > 1)
+                new Chart(document.getElementById('trendChart'), {
+                    type: 'line',
+                    data: {
+                        labels: @json(collect($trend)->pluck('label')),
+                        datasets: [{
+                            data: @json(collect($trend)->pluck('percentage')),
+                            borderColor: '#0F3040',
+                            backgroundColor: 'rgba(33,182,168,.14)',
+                            fill: true, tension: .34, borderWidth: 2,
+                            pointRadius: 4, pointHoverRadius: 6,
+                            pointBackgroundColor: '#21b6a8', pointBorderColor: '#fff', pointBorderWidth: 2,
+                        }]
+                    },
+                    options: {
+                        maintainAspectRatio: false,
+                        plugins: {
+                            ...noLegend,
+                            tooltip: { callbacks: { label: c => c.parsed.y + '%' } }
+                        },
+                        scales: {
+                            y: { beginAtZero: true, max: 100, ticks: { stepSize: 25, callback: v => v + '%' }, grid: gridLine, border: { display: false } },
+                            x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true } }
+                        }
+                    }
+                });
+            @endif
+
+            @if($attendance ?? null)
+                new Chart(document.getElementById('attChart'), {
+                    type: 'bar',
+                    data: {
+                        labels: @json(collect($attendance['months'])->map(fn ($m) => __($m['label']))->values()),
+                        datasets: [{
+                            data: @json(collect($attendance['months'])->pluck('percentage')),
+                            backgroundColor: '#21b6a8',
+                            borderRadius: 6, borderSkipped: false, maxBarThickness: 34,
+                        }]
+                    },
+                    options: {
+                        maintainAspectRatio: false,
+                        plugins: {
+                            ...noLegend,
+                            tooltip: { callbacks: { label: c => c.parsed.y === null ? '{{ __('No records found') }}' : c.parsed.y + '%' } }
+                        },
+                        scales: {
+                            y: { beginAtZero: true, max: 100, ticks: { stepSize: 50, callback: v => v + '%' }, grid: gridLine, border: { display: false } },
+                            x: { grid: { display: false } }
+                        }
+                    }
+                });
+            @endif
+        </script>
+    @endif
+@endif
 </body>
 </html>

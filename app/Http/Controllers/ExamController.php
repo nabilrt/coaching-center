@@ -6,6 +6,7 @@ use App\Models\AcademicClass;
 use App\Models\Batch;
 use App\Models\Exam;
 use App\Models\Subject;
+use App\Services\ResultService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -80,30 +81,11 @@ class ExamController extends Controller
             ->with('success', __('Exam created. Now enter marks.'));
     }
 
-    public function show(Exam $exam): View
+    public function show(Exam $exam, ResultService $results): View
     {
         $exam->load('academicClass', 'batch', 'examSubjects.subject');
 
-        // Rank students by total marks obtained in this exam.
-        $fullTotal = (float) $exam->examSubjects->sum('full_marks');
-        $totals = $exam->marks()
-            ->selectRaw('student_id, SUM(obtained_marks) as total')
-            ->groupBy('student_id')
-            ->orderByDesc('total')
-            ->get();
-
-        $students = \App\Models\Student::whereIn('id', $totals->pluck('student_id'))->get()->keyBy('id');
-
-        $ranked = $totals->map(function ($t) use ($students, $fullTotal) {
-            $student = $students->get($t->student_id);
-
-            return $student ? [
-                'student' => $student,
-                'total' => (float) $t->total,
-                'full' => $fullTotal,
-                'percentage' => $fullTotal > 0 ? round($t->total / $fullTotal * 100, 1) : 0,
-            ] : null;
-        })->filter()->values();
+        $ranked = $results->ranked($exam);
 
         // Top 4 and bottom 4 (lowest scorers, worst first).
         $topStudents = $ranked->take(4);
@@ -112,6 +94,17 @@ class ExamController extends Controller
             : collect();
 
         return view('exams.show', compact('exam', 'topStudents', 'bottomStudents'));
+    }
+
+    /** Printable, fully-ranked merit list for the notice board. */
+    public function merit(Exam $exam, ResultService $results): View
+    {
+        $exam->load('academicClass', 'batch', 'examSubjects.subject');
+
+        return view('exams.merit', [
+            'exam' => $exam,
+            'results' => $results->ranked($exam),
+        ]);
     }
 
     public function destroy(Exam $exam): RedirectResponse

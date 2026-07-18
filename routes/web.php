@@ -17,6 +17,7 @@ use App\Http\Controllers\PublicResultController;
 use App\Http\Controllers\ReportCardController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\RollController;
+use App\Http\Controllers\RoutineController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\SmsController;
 use App\Http\Controllers\StudentController;
@@ -81,9 +82,23 @@ Route::middleware('auth')->group(function () {
         Route::post('exams/{exam}/marks/sms', [MarkController::class, 'sendSms'])->name('marks.sms');
     });
 
+    // Class routine (view is read-only; manage adds/edits slots).
+    Route::middleware('can:routines.view')->group(function () {
+        Route::get('routines', [RoutineController::class, 'index'])->name('routines.index');
+        Route::get('routines/print', [RoutineController::class, 'print'])->name('routines.print');
+    });
+    Route::middleware('can:routines.manage')->group(function () {
+        Route::get('routines/create', [RoutineController::class, 'create'])->name('routines.create');
+        Route::post('routines', [RoutineController::class, 'store'])->name('routines.store');
+        Route::get('routines/{routine}/edit', [RoutineController::class, 'edit'])->name('routines.edit');
+        Route::put('routines/{routine}', [RoutineController::class, 'update'])->name('routines.update');
+        Route::delete('routines/{routine}', [RoutineController::class, 'destroy'])->name('routines.destroy');
+    });
+
     // Report cards.
     Route::middleware('can:reportcards.view')->group(function () {
         Route::get('report-cards', [ReportCardController::class, 'index'])->name('reportcards.index');
+        Route::get('exams/{exam}/merit-list', [ExamController::class, 'merit'])->name('exams.merit');
         Route::get('report-cards/exam/{exam}', [ReportCardController::class, 'exam'])->name('reportcards.exam');
         Route::get('report-cards/exam/{exam}/student/{student}', [ReportCardController::class, 'student'])->name('reportcards.student');
     });

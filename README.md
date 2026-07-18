@@ -12,6 +12,8 @@ Bilingual (English / বাংলা), themed in white + `#0F3040`, with GreenWe
 - **Classes / Subjects / Batches** — full academic setup, each with Bangla names.
 - **Exams & Quizzes** — create quizzes (single-subject) or term/final exams (multi-subject); **enter marks per student** in a grid; grades & GPA auto-computed from a configurable grading scale.
 - **Report Cards** — auto-generated merit list (ranked) and printable individual report cards.
+- **Merit List** — fully ranked, printable result sheet per exam (ties share a position), with subject-wise marks, GPA, grade, pass/fail and class summary — sized for the notice board.
+- **Class Routine** — weekly period × weekday grid with **automatic conflict detection**: the same teacher, room or batch can never be double-booked. Filter by class/teacher/room, plus a printable landscape wall chart.
 - **Attendance** — daily grid with one-click "mark all present" and **auto-SMS to guardians of absentees**.
 - **Fees** — per-student invoices, bulk monthly invoice generation, fee collection with printable money receipts.
 - **Grades** — editable GPA-5 grading scale (Bangladesh default seeded).
@@ -24,7 +26,7 @@ Bilingual (English / বাংলা), themed in white + `#0F3040`, with GreenWe
 - **Branding** — upload institute logo & name (English + Bangla), address, phone, theme color, currency symbol.
 - **Users & Roles** — `admin` / `teacher` / `accountant` with route-level authorization.
 - **Database Backup & Restore** — one-click `mysqldump` backups (download / restore / delete) plus restore-from-uploaded-`.sql`.
-- **Parent Portal** — public, login-free result & dues lookup by Student ID (`/result`).
+- **Parent Portal** — public, login-free result & dues lookup by Student ID (`/result`), including a **progress trend** chart (marks % across exams) and a 6-month attendance breakdown.
 
 ## Setup
 

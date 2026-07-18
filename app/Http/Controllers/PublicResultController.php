@@ -6,6 +6,7 @@ use App\Models\Exam;
 use App\Models\Grade;
 use App\Models\Student;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
 /**
@@ -14,6 +15,9 @@ use Illuminate\View\View;
  */
 class PublicResultController extends Controller
 {
+    /** How many months of attendance history the trend covers. */
+    private const ATTENDANCE_MONTHS = 6;
+
     public function form(): View
     {
         return view('public.result');
@@ -31,6 +35,8 @@ class PublicResultController extends Controller
 
         $results = [];
         $totalDue = 0;
+        $trend = [];
+        $attendance = null;
 
         if ($student) {
             $totalDue = $student->totalDue();
@@ -66,9 +72,63 @@ class PublicResultController extends Controller
                     ]),
                 ];
             }
+
+            // Oldest → newest so the line reads left-to-right, capped at the
+            // last 10 exams to stay legible on a phone.
+            $trend = collect($results)->reverse()
+                ->map(fn ($r) => ['label' => $r['exam'], 'percentage' => $r['percentage']])
+                ->values()->take(-10)->values()->all();
+
+            $attendance = $this->attendanceSummary($student);
         }
 
-        return view('public.result', compact('student', 'results', 'totalDue'))
+        return view('public.result', compact('student', 'results', 'totalDue', 'trend', 'attendance'))
             ->with('searched', true);
+    }
+
+    /**
+     * Overall and month-by-month attendance for the recent window.
+     * Returns null when nothing has been recorded yet.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function attendanceSummary(Student $student): ?array
+    {
+        $since = now()->subMonths(self::ATTENDANCE_MONTHS - 1)->startOfMonth();
+
+        $records = $student->attendances()
+            ->where('date', '>=', $since)
+            ->get(['date', 'status']);
+
+        if ($records->isEmpty()) {
+            return null;
+        }
+
+        // Arriving late still counts as showing up.
+        $isPresent = fn ($r) => in_array($r->status, ['present', 'late'], true);
+
+        $months = [];
+        for ($i = self::ATTENDANCE_MONTHS - 1; $i >= 0; $i--) {
+            $month = now()->subMonths($i);
+            $inMonth = $records->filter(fn ($r) => Carbon::parse($r->date)->isSameMonth($month));
+
+            $months[] = [
+                'label' => $month->format('M'),
+                'percentage' => $inMonth->isEmpty()
+                    ? null
+                    : round($inMonth->filter($isPresent)->count() / $inMonth->count() * 100),
+            ];
+        }
+
+        $total = $records->count();
+        $present = $records->filter($isPresent)->count();
+
+        return [
+            'total' => $total,
+            'present' => $present,
+            'absent' => $total - $present,
+            'percentage' => round($present / $total * 100),
+            'months' => $months,
+        ];
     }
 }

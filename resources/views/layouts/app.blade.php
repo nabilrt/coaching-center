@@ -43,8 +43,11 @@
                 @endcan
             @endcanany
 
-            @canany(['exams.manage','reportcards.view'])
+            @canany(['exams.manage','reportcards.view','routines.view'])
                 <div class="nav-label">{{ __('Academics') }}</div>
+                @can('routines.view')
+                    <a href="{{ route('routines.index') }}" class="{{ str_starts_with($r??'','routines.')?'active':'' }}"><i class="bi bi-calendar3-week"></i> {{ __('Class Routine') }}</a>
+                @endcan
                 @can('exams.manage')
                     <a href="{{ route('exams.index') }}" class="{{ str_starts_with($r??'','exams.')||str_starts_with($r??'','marks.')?'active':'' }}"><i class="bi bi-patch-question"></i> {{ __('Exams & Quizzes') }}</a>
                 @endcan

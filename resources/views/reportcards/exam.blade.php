@@ -13,6 +13,7 @@
     @else
         <span class="badge bg-paid align-self-center">{{ __('Published') }}</span>
     @endif
+    <a href="{{ route('exams.merit',$exam) }}" target="_blank" class="btn btn-outline-brand btn-sm" title="{{ __('Printable ranked merit list for the notice board') }}"><i class="bi bi-printer"></i> {{ __('Print Merit List') }}</a>
     <a href="{{ route('reportcards.index') }}" class="btn btn-outline-brand btn-sm"><i class="bi bi-arrow-left"></i> {{ __('Back') }}</a>
 </div>
 

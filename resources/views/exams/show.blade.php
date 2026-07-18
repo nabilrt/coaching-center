@@ -88,8 +88,8 @@
                                     <div class="small text-muted">{{ $r['student']->student_id }} · {{ __('Roll') }}: {{ $r['student']->roll ?? '-' }}</div>
                                 </td>
                                 <td class="text-end">
-                                    <span class="fw-semibold text-brand">{{ $fmt($r['total']) }}</span>
-                                    <span class="text-muted small">/ {{ $fmt($r['full']) }}</span>
+                                    <span class="fw-semibold text-brand">{{ $fmt($r['obtained']) }}</span>
+                                    <span class="text-muted small">/ {{ $fmt($r['full_total']) }}</span>
                                     <div class="small text-muted">{{ $r['percentage'] }}%</div>
                                 </td>
                             </tr>
@@ -115,8 +115,8 @@
                                         <div class="small text-muted">{{ $r['student']->student_id }} · {{ __('Roll') }}: {{ $r['student']->roll ?? '-' }}</div>
                                     </td>
                                     <td class="text-end">
-                                        <span class="fw-semibold text-danger">{{ $fmt($r['total']) }}</span>
-                                        <span class="text-muted small">/ {{ $fmt($r['full']) }}</span>
+                                        <span class="fw-semibold text-danger">{{ $fmt($r['obtained']) }}</span>
+                                        <span class="text-muted small">/ {{ $fmt($r['full_total']) }}</span>
                                         <div class="small text-muted">{{ $r['percentage'] }}%</div>
                                     </td>
                                 </tr>
@@ -135,6 +135,9 @@
 <div class="card mt-3">
     <div class="card-body d-flex flex-wrap gap-2">
         <a href="{{ route('marks.entry',$exam) }}" class="btn btn-brand"><i class="bi bi-pencil-square"></i> {{ __('Enter/Edit Marks') }}</a>
+        @can('reportcards.view')
+            <a href="{{ route('exams.merit',$exam) }}" target="_blank" class="btn btn-outline-brand" title="{{ __('Printable ranked merit list for the notice board') }}"><i class="bi bi-trophy"></i> {{ __('Merit List') }}</a>
+        @endcan
         <form method="POST" action="{{ route('marks.sms',$exam) }}" class="d-inline" onsubmit="return confirm('{{ __('Are you sure?') }}')">
             @csrf
             <button class="btn btn-outline-brand"><i class="bi bi-chat-dots"></i> {{ __('Send Marks to Parents') }}</button>

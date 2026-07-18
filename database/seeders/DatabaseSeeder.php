@@ -11,6 +11,7 @@ use App\Models\Invoice;
 use App\Models\Mark;
 use App\Models\Payment;
 use App\Models\Role;
+use App\Models\RoutineSlot;
 use App\Models\Setting;
 use App\Models\SmsLog;
 use App\Models\Student;
@@ -32,6 +33,7 @@ class DatabaseSeeder extends Seeder
         $this->grades = Grade::orderByDesc('min_percentage')->get();
         $this->seedTeachers();
         $this->seedAcademics();
+        $this->seedRoutine();
         $this->seedActivity();
     }
 
@@ -40,10 +42,12 @@ class DatabaseSeeder extends Seeder
         $roles = [
             ['Administrator', 'admin', 'Full system access', ['*'], true],
             ['Teacher', 'teacher', 'Academics, attendance, marks & SMS', [
-                'students.view', 'attendance.manage', 'exams.manage', 'reportcards.view', 'sms.manage',
+                'students.view', 'attendance.manage', 'exams.manage', 'reportcards.view',
+                'routines.view', 'sms.manage',
             ], true],
             ['Accountant', 'accountant', 'Fees, payments & reminders', [
-                'students.view', 'fees.manage', 'payments.manage', 'reportcards.view', 'sms.manage',
+                'students.view', 'fees.manage', 'payments.manage', 'reportcards.view',
+                'routines.view', 'sms.manage',
             ], true],
         ];
 
@@ -207,6 +211,64 @@ class DatabaseSeeder extends Seeder
                     'admission_date' => now()->subMonths(rand(1, 10))->toDateString(),
                     'status' => fake()->boolean(92) ? 'active' : 'inactive',
                 ]);
+            }
+        }
+    }
+
+    /**
+     * Build a demo weekly routine that is conflict-free by construction:
+     * in any (day, period) each class contributes exactly one batch, each
+     * batch keeps its own room, and teachers are indexed by class so no two
+     * concurrent slots share one.
+     */
+    private function seedRoutine(): void
+    {
+        if (RoutineSlot::count() > 0) {
+            return;
+        }
+
+        $classes = AcademicClass::orderBy('numeric_order')->get();
+        $teachers = User::where('role', 'teacher')->orderBy('id')->pluck('id')->all();
+
+        if ($classes->isEmpty() || count($teachers) < $classes->count()) {
+            return;
+        }
+
+        // Morning batches sit on Sat/Mon/Wed, evening batches on Sun/Tue/Thu.
+        $schedule = [
+            0 => ['days' => [6, 1, 3], 'periods' => [['08:00:00', '09:00:00'], ['09:00:00', '10:00:00']]],
+            1 => ['days' => [0, 2, 4], 'periods' => [['16:00:00', '17:00:00'], ['17:00:00', '18:00:00']]],
+        ];
+
+        foreach ($classes as $ci => $class) {
+            $subjects = $class->subjects()->orderBy('id')->get();
+            $batches = $class->batches()->orderBy('id')->get()->values();
+
+            if ($subjects->isEmpty() || $batches->isEmpty()) {
+                continue;
+            }
+
+            foreach ($batches as $bi => $batch) {
+                $plan = $schedule[$bi] ?? $schedule[0];
+
+                foreach ($plan['days'] as $di => $day) {
+                    foreach ($plan['periods'] as $pi => [$start, $end]) {
+                        // Rotate so each batch works through its whole subject list.
+                        $subject = $subjects[($ci + $di * 2 + $pi) % $subjects->count()];
+
+                        RoutineSlot::create([
+                            'academic_class_id' => $class->id,
+                            'batch_id' => $batch->id,
+                            'subject_id' => $subject->id,
+                            'teacher_id' => $teachers[$ci % count($teachers)],
+                            'day_of_week' => $day,
+                            'start_time' => $start,
+                            'end_time' => $end,
+                            'room' => $batch->room,
+                            'is_active' => true,
+                        ]);
+                    }
+                }
             }
         }
     }
